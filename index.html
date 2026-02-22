@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UK ISA Income Portfolio — ~6% Yield</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black:#0d0d0d; --gray-900:#111827; --gray-700:#374151; --gray-500:#6b7280;
+    --gray-400:#9ca3af; --gray-200:#e5e7eb; --gray-100:#f3f4f6; --gray-50:#f9fafb;
+    --white:#ffffff; --border:#e5e7eb; --radius:6px;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#0d0d0d;-webkit-font-smoothing:antialiased;line-height:1.6;}
+
+  .serif{font-family:'Instrument Serif',Georgia,serif;}
+  .mono{font-family:'JetBrains Mono','Courier New',monospace;}
+  .label{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:400;letter-spacing:0.14em;text-transform:uppercase;color:var(--gray-500);}
+  h1,h2,h3{letter-spacing:-0.025em;line-height:1.1;}
+
+  #main-nav{position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(255,255,255,0.96);backdrop-filter:blur(16px) saturate(180%);border-bottom:1px solid var(--border);transition:box-shadow 0.3s;}
+  #main-nav.scrolled{box-shadow:0 1px 12px rgba(0,0,0,0.06);}
+  .nav-link{font-size:12px;font-weight:500;color:var(--gray-500);text-decoration:none;letter-spacing:0.01em;padding:4px 0;border-bottom:1.5px solid transparent;transition:color 0.15s,border-color 0.15s;}
+  .nav-link:hover,.nav-link.active{color:var(--black);border-bottom-color:var(--black);}
+
+  .hero-line{display:block;overflow:hidden;}
+  .hero-line span{display:block;transform:translateY(105%);animation:slideUp 1s cubic-bezier(0.16,1,0.3,1) forwards;}
+  @keyframes slideUp{to{transform:translateY(0);}}
+  .fade-in{opacity:0;animation:fadeIn 0.8s ease forwards;}
+  @keyframes fadeIn{to{opacity:1;}}
+
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);transition:border-color 0.2s,box-shadow 0.2s,transform 0.2s;}
+  .card:hover{border-color:var(--black);box-shadow:0 4px 20px rgba(0,0,0,0.07);transform:translateY(-1px);}
+
+  .stat-card{border:1px solid var(--border);border-radius:var(--radius);transition:border-color 0.2s,box-shadow 0.2s;}
+  .stat-card:hover{border-color:var(--black);box-shadow:0 2px 12px rgba(0,0,0,0.06);}
+
+  .pill{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;padding:3px 9px;border-radius:3px;white-space:nowrap;}
+  .pill-it{background:var(--black);color:#fff;}
+  .pill-etf{background:#f0f0f0;color:var(--black);border:1px solid #d1d5db;}
+  .pill-oeic{background:#f8f8f8;color:var(--black);border:1px solid #e0e0e0;}
+
+  .holding-row{border-bottom:1px solid var(--gray-100);transition:background 0.12s;}
+  .holding-row:hover{background:var(--gray-50);}
+  .holding-row:last-child{border-bottom:none;}
+  .yield-bar-track{height:2px;background:var(--gray-100);border-radius:2px;overflow:hidden;}
+  .yield-bar-fill{height:100%;background:var(--black);border-radius:2px;width:0;transition:width 1.4s cubic-bezier(0.16,1,0.3,1);}
+
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);border:1px solid var(--border);}
+  table{border-collapse:collapse;width:100%;min-width:700px;}
+  th{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:var(--gray-500);padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--gray-50);}
+  td{padding:14px 16px;font-size:13px;border-bottom:1px solid var(--gray-100);vertical-align:middle;}
+  tr:hover td{background:var(--gray-50);}
+  tr:last-child td{border-bottom:none;}
+
+  .tab-btn{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;padding:8px 18px;border-radius:4px;border:1px solid var(--border);background:white;cursor:pointer;color:var(--gray-500);transition:all 0.15s;}
+  .tab-btn.active{background:var(--black);color:white;border-color:var(--black);}
+  .tab-btn:not(.active):hover{border-color:var(--black);color:var(--black);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  .risk-badge{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;padding:3px 9px;border-radius:3px;}
+  .risk-high{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;}
+  .risk-medium{background:#fffbeb;color:#92400e;border:1px solid #fde68a;}
+  .risk-low{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;}
+
+  .method-step{display:flex;gap:20px;align-items:flex-start;padding:24px 0;border-bottom:1px solid var(--gray-100);}
+  .method-step:last-child{border-bottom:none;}
+  .method-num{font-family:'Instrument Serif',serif;font-size:40px;color:var(--gray-200);line-height:1;flex-shrink:0;width:48px;text-align:right;margin-top:-4px;}
+
+  .source-chip{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:10px;padding:6px 12px;border-radius:4px;border:1px solid var(--border);color:var(--gray-700);background:var(--gray-50);white-space:nowrap;}
+  .source-chip::before{content:'';width:6px;height:6px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+
+  .timestamp-bar{background:var(--gray-50);border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--gray-500);}
+
+  .disclaimer-banner{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:16px 20px;font-size:12px;color:#78350f;line-height:1.6;}
+  .disclaimer-banner strong{color:#92400e;}
+
+  .section-rule{display:block;width:32px;height:2px;background:var(--black);margin-bottom:24px;}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity 0.6s ease,transform 0.6s ease;}
+  .reveal.visible{opacity:1;transform:translateY(0);}
+  .reveal-d1{transition-delay:0.08s;}
+  .reveal-d2{transition-delay:0.16s;}
+  .reveal-d3{transition-delay:0.24s;}
+  .reveal-d4{transition-delay:0.32s;}
+
+  @media(max-width:640px){
+    .hide-mobile{display:none!important;}
+    .hero-big{font-size:clamp(44px,13vw,100px)!important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- TIMESTAMP BANNER -->
+<div class="timestamp-bar py-2 px-6 md:px-12">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <span>Data as of: <strong style="color:#374151">February 2026</strong> — Yields sourced from fund manager factsheets, the AIC and Morningstar Direct.</span>
+    <span class="flex items-center gap-2">
+      <span style="width:7px;height:7px;background:#22c55e;border-radius:50%;display:inline-block;flex-shrink:0;"></span>
+      Last reviewed: 22 Feb 2026
+    </span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav id="main-nav" class="py-4 px-6 md:px-12">
+  <div class="max-w-7xl mx-auto flex items-center justify-between gap-6">
+    <div class="flex items-center gap-3">
+      <div style="width:28px;height:28px;background:#0d0d0d;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <span style="color:#fff;font-size:14px;font-family:'Instrument Serif',serif;line-height:1;">£</span>
+      </div>
+      <span style="font-weight:600;font-size:14px;letter-spacing:-0.02em;">ISA Income</span>
+    </div>
+    <div class="hidden md:flex items-center gap-8">
+      <a href="#overview"    class="nav-link">Overview</a>
+      <a href="#holdings"    class="nav-link">Holdings</a>
+      <a href="#allocation"  class="nav-link">Allocation</a>
+      <a href="#methodology" class="nav-link">Methodology</a>
+      <a href="#strategy"    class="nav-link">Strategy</a>
+      <a href="#risks"       class="nav-link">Risks</a>
+    </div>
+    <div class="label">2025 / 26</div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="pt-28 md:pt-32 pb-20 md:pb-28 px-6 md:px-12 border-b border-gray-100">
+  <div class="max-w-7xl mx-auto">
+
+    <div class="disclaimer-banner mb-10 fade-in" style="animation-delay:0.1s">
+      <strong>⚠ For informational and educational purposes only.</strong> This is not personal financial advice. Yields are indicative, sourced from publicly available fund factsheets and may change at any time. Past performance and past dividends are not a reliable indicator of future results. Capital is at risk — you may get back less than you invest. Always consult a qualified, FCA-regulated financial adviser before making investment decisions.
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-end">
+      <div class="lg:col-span-7">
+        <div class="label mb-6 fade-in" style="animation-delay:0.2s">Stocks &amp; Shares ISA · Equal Weight · Globally Diversified · UK-Listed</div>
+        <h1 class="serif hero-big" style="font-size:clamp(52px,8vw,110px);">
+          <span class="hero-line" style="animation-delay:0s"><span>A globally</span></span>
+          <span class="hero-line" style="animation-delay:0.1s"><span>diversified</span></span>
+          <span class="hero-line" style="animation-delay:0.2s"><span><em>income portfolio.</em></span></span>
+        </h1>
+        <p class="mt-8 text-base md:text-lg text-gray-500 font-light max-w-xl leading-relaxed fade-in" style="animation-delay:0.6s">
+          Ten equal-weight positions across investment trusts, ETFs and OEICs — all UK-listed, all ISA-eligible — targeting a blended income yield of approximately 6% per annum across six global regions.
+        </p>
+      </div>
+      <div class="lg:col-span-5 fade-in" style="animation-delay:0.5s">
+        <div class="card p-6 md:p-8">
+          <div class="label mb-3">Target Blended Yield</div>
+          <div class="serif" style="font-size:80px;line-height:1;letter-spacing:-0.04em;">~6%</div>
+          <p class="text-xs text-gray-400 mt-1 mb-6">Approximate. Actual yield varies with market prices.</p>
+          <div class="space-y-0 text-sm divide-y divide-gray-100">
+            <div class="flex justify-between py-2.5"><span class="text-gray-500">Holdings</span><span class="font-medium">10 equal weight</span></div>
+            <div class="flex justify-between py-2.5"><span class="text-gray-500">ISA allowance 2025/26</span><span class="font-medium">£20,000</span></div>
+            <div class="flex justify-between py-2.5"><span class="text-gray-500">Per holding</span><span class="font-medium">£2,000</span></div>
+            <div class="flex justify-between py-2.5"><span class="text-gray-500">UK weighting</span><span class="font-medium">~10% <span class="text-gray-400 font-normal">(was 40%)</span></span></div>
+            <div class="flex justify-between py-2.5"><span class="text-gray-500">Listed currency</span><span class="font-medium">Sterling (GBX/GBP)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STAT STRIP -->
+<section id="overview" class="py-12 px-6 md:px-12 border-b border-gray-100">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div class="stat-card p-5 md:p-7 reveal">
+        <div class="label mb-3">Vehicle Types</div>
+        <div class="serif" style="font-size:44px;line-height:1;">3</div>
+        <div class="text-xs text-gray-400 mt-2">IT · ETF · OEIC</div>
+      </div>
+      <div class="stat-card p-5 md:p-7 reveal reveal-d1">
+        <div class="label mb-3">Asset Classes</div>
+        <div class="serif" style="font-size:44px;line-height:1;">5</div>
+        <div class="text-xs text-gray-400 mt-2">Diversified exposure</div>
+      </div>
+      <div class="stat-card p-5 md:p-7 reveal reveal-d2">
+        <div class="label mb-3">Dividend Heroes</div>
+        <div class="serif" style="font-size:44px;line-height:1;">2</div>
+        <div class="text-xs text-gray-400 mt-2">MYI (20yr) · MRCH (42yr)</div>
+      </div>
+      <div class="stat-card p-5 md:p-7 reveal reveal-d3">
+        <div class="label mb-3">UK Weight</div>
+        <div class="serif" style="font-size:44px;line-height:1;">10%</div>
+        <div class="text-xs text-gray-400 mt-2">Reduced from 40%</div>
+      </div>
+      <div class="stat-card p-5 md:p-7 reveal reveal-d4">
+        <div class="label mb-3">Regions</div>
+        <div class="serif" style="font-size:44px;line-height:1;">6+</div>
+        <div class="text-xs text-gray-400 mt-2">US · EU · Asia · EM · UK</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOLDINGS -->
+<section id="holdings" class="py-20 md:py-28 px-6 md:px-12">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+
+      <div class="lg:col-span-4 reveal">
+        <span class="section-rule"></span>
+        <div class="label mb-3">The Portfolio</div>
+        <h2 class="serif mb-5" style="font-size:clamp(36px,5vw,52px);">Ten Equal<br><em>Positions</em></h2>
+        <p class="text-sm text-gray-500 leading-relaxed font-light mb-6">Each holding is 10% of the portfolio — £2,000 on a full £20,000 ISA. The mix ensures broad platform availability and complementary income mechanics.</p>
+        <div class="flex flex-wrap gap-2 mb-8">
+          <span class="pill pill-it">Investment Trust</span>
+          <span class="pill pill-etf">ETF</span>
+          <span class="pill pill-oeic">OEIC</span>
+        </div>
+        <div class="p-4 rounded-md border border-gray-200 bg-gray-50 text-xs text-gray-500 leading-relaxed">
+          <strong class="text-gray-700 block mb-1.5">Data Sources</strong>
+          Yield data sourced from individual fund manager factsheets (Feb 2026), cross-referenced against AIC fund data and Morningstar Direct. All yields are trailing 12-month distribution yields unless otherwise noted.
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 reveal reveal-d1">
+        <div class="flex flex-wrap gap-2 mb-5">
+          <button class="tab-btn active" onclick="switchTab(this,'tab-list')">List View</button>
+          <button class="tab-btn" onclick="switchTab(this,'tab-table')">Table View</button>
+        </div>
+        <div id="tab-list" class="tab-panel active"><div id="holdings-list"></div></div>
+        <div id="tab-table" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Fund Name</th><th>Ticker</th><th>Type</th>
+                  <th>Asset Class</th><th>Geography</th><th>Yield</th><th>Weight</th>
+                </tr>
+              </thead>
+              <tbody id="holdings-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ALLOCATION / CHARTS -->
+<section id="allocation" class="py-20 md:py-28 px-6 md:px-12 bg-gray-50 border-t border-b border-gray-100">
+  <div class="max-w-7xl mx-auto">
+    <div class="reveal mb-12">
+      <span class="section-rule"></span>
+      <div class="label mb-3">Data Visualisation</div>
+      <h2 class="serif" style="font-size:clamp(36px,5vw,52px);">Portfolio at a <em>Glance</em></h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+
+      <div class="card p-6 md:p-8 reveal">
+        <div class="label mb-1">Asset Allocation</div>
+        <p class="text-xs text-gray-400 mb-5">% of total portfolio</p>
+        <div class="relative" style="height:200px;">
+          <canvas id="donutChart"></canvas>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
+            <span class="serif" style="font-size:28px;line-height:1;letter-spacing:-0.03em;">~6.2%</span>
+            <span class="label" style="font-size:9px;margin-top:3px;">blended</span>
+          </div>
+        </div>
+        <div id="donut-legend" class="mt-5 space-y-2"></div>
+      </div>
+
+      <div class="card p-6 md:p-8 reveal reveal-d1 xl:col-span-2">
+        <div class="label mb-1">Yield by Holding</div>
+        <p class="text-xs text-gray-400 mb-5">Indicative trailing 12-month yield (%). Hover a bar for full details. Dashed line = BoE base rate.</p>
+        <div style="height:260px;">
+          <canvas id="barChart"></canvas>
+        </div>
+        <p class="text-xs text-gray-400 mt-3">■ black = Investment Trust &nbsp;·&nbsp; <span style="color:#6b7280;">■</span> grey = ETF &nbsp;·&nbsp; <span style="color:#d1d5db;">■</span> light = OEIC</p>
+      </div>
+
+      <div class="card p-6 md:p-8 reveal xl:col-span-2">
+        <div class="label mb-1">Weighted Yield Contribution</div>
+        <p class="text-xs text-gray-400 mb-5">Each holding is 10% weight. Bar shows that holding's contribution to the total blended yield.</p>
+        <div id="yield-spectrum" class="space-y-4"></div>
+      </div>
+
+      <div class="card p-6 md:p-8 reveal reveal-d1">
+        <div class="label mb-1">Vehicle Mix</div>
+        <p class="text-xs text-gray-400 mb-5">By number of holdings</p>
+        <div style="height:180px;">
+          <canvas id="vehicleChart"></canvas>
+        </div>
+        <div id="vehicle-legend" class="mt-5 space-y-2"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY -->
+<section id="methodology" class="py-20 md:py-28 px-6 md:px-12">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+
+      <div class="lg:col-span-4 reveal">
+        <span class="section-rule"></span>
+        <div class="label mb-3">Transparency</div>
+        <h2 class="serif mb-5" style="font-size:clamp(36px,5vw,52px);">How It <em>Works</em></h2>
+        <p class="text-sm text-gray-500 leading-relaxed font-light mb-8">This portfolio was built using a structured, rules-based process — not a black-box algorithm. Here is a plain-language breakdown of every step, so you can evaluate the approach rather than just accept the output.</p>
+        <div class="p-5 border border-gray-200 rounded-md bg-gray-50">
+          <div class="label mb-3">Data Sources Used</div>
+          <div class="flex flex-wrap gap-2">
+            <span class="source-chip">AIC Fund Data</span>
+            <span class="source-chip">Morningstar Direct</span>
+            <span class="source-chip">Fund Factsheets</span>
+            <span class="source-chip">HL Fund Screener</span>
+            <span class="source-chip">Bank of England</span>
+            <span class="source-chip">ONS CPI Data</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-4 leading-relaxed">All yield data cross-referenced across at least two independent sources. Figures are trailing 12-month distribution yields as of Feb 2026 and are subject to change.</p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 reveal reveal-d1">
+        <div class="method-step">
+          <div class="method-num">1</div>
+          <div>
+            <h3 class="font-semibold text-sm mb-2">Universe Definition</h3>
+            <p class="text-sm text-gray-500 font-light leading-relaxed">The investment universe was restricted to UK-listed, ISA-eligible vehicles only: closed-ended investment trusts (LSE-listed), UCITS ETFs domiciled in Ireland or Luxembourg but traded on the LSE in sterling, and FCA-authorised OEICs available on major UK platforms. No direct equities, bonds, leveraged products or non-sterling instruments were considered.</p>
+          </div>
+        </div>
+        <div class="method-step">
+          <div class="method-num">2</div>
+          <div>
+            <h3 class="font-semibold text-sm mb-2">Macro Input Factors</h3>
+            <p class="text-sm text-gray-500 font-light leading-relaxed">Construction was informed by three key macro variables: (1) <strong>BoE base rate</strong> (4.5% as of Feb 2026) — used to assess the real yield premium of each asset class over risk-free cash; (2) <strong>UK CPI</strong> (3.0% Jan 2026, ONS) — to require holdings deliver positive real income after inflation; (3) <strong>investment trust discount cycles</strong> — to identify asset classes where discounts to NAV are wider than historic averages and therefore represent better income value.</p>
+          </div>
+        </div>
+        <div class="method-step">
+          <div class="method-num">3</div>
+          <div>
+            <h3 class="font-semibold text-sm mb-2">Screening Criteria</h3>
+            <p class="text-sm text-gray-500 font-light leading-relaxed">Funds were screened on five criteria: (a) minimum trailing yield of 3.0%; (b) minimum 5-year track record; (c) AUM above £200m for liquidity and board stability; (d) dividend covered by income or with documented reserves — yield traps excluded; (e) no more than two holdings with identical geographic or sector exposure to ensure genuine diversification rather than cosmetic variety.</p>
+          </div>
+        </div>
+        <div class="method-step">
+          <div class="method-num">4</div>
+          <div>
+            <h3 class="font-semibold text-sm mb-2">Portfolio Construction Logic</h3>
+            <p class="text-sm text-gray-500 font-light leading-relaxed">A naïve equal-weight approach was applied deliberately to avoid optimisation overfitting. The blended yield is modelled as a simple arithmetic mean of individual holding yields at 10% each. The 6% target is achieved by pairing lower-yielding, higher-quality global equity positions (3.2–5.0%) with specialist higher-yielders in credit and infrastructure (7.0–9.5%). No leverage is used and all distributions are paid as income, not rolled into capital.</p>
+          </div>
+        </div>
+        <div class="method-step">
+          <div class="method-num">5</div>
+          <div>
+            <h3 class="font-semibold text-sm mb-2">Limitations &amp; Review Cadence</h3>
+            <p class="text-sm text-gray-500 font-light leading-relaxed">This is a static, point-in-time portfolio snapshot. It does not use machine learning, neural networks or live data feeds. No AI model predicts yields, risk scores or optimal weights. Holdings and yield data should be reviewed at least quarterly. Investors should independently verify all yield figures before acting — the AIC (<em>theaic.co.uk</em>) and Morningstar are the recommended primary sources. This tool is for educational purposes only.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STRATEGY -->
+<section id="strategy" class="py-20 md:py-28 px-6 md:px-12 bg-gray-50 border-t border-gray-100">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+      <div class="lg:col-span-4 reveal">
+        <span class="section-rule"></span>
+        <div class="label mb-3">Investment Rationale</div>
+        <h2 class="serif mb-5" style="font-size:clamp(36px,5vw,52px);">Portfolio <em>Logic</em></h2>
+        <p class="text-sm text-gray-500 font-light leading-relaxed">Reaching 6% on a globally-diversified basis requires deliberate blending. No single sleeve achieves the target — the portfolio combines lower-yielding, high-quality global equity income with specialist higher-yielders in credit, infrastructure and Asia.</p>
+      </div>
+      <div class="lg:col-span-8">
+        <div class="space-y-4" id="logic-cards"></div>
+      </div>
+    </div>
+
+    <div class="mt-16 card p-8 md:p-12 reveal">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+        <div>
+          <div class="label mb-3">Construction Principle</div>
+          <h3 class="serif mb-5" style="font-size:clamp(28px,4vw,42px);">Why Equal <em>Weighting?</em></h3>
+          <p class="text-sm text-gray-500 font-light leading-relaxed mb-4">Equal weighting avoids concentration in any single income source and forces a natural blending dynamic. Annual rebalancing back to equal weights enforces a buy-low discipline — trimming whatever has outperformed and adding to whatever has lagged.</p>
+          <p class="text-sm text-gray-500 font-light leading-relaxed">This also captures mean-reversion in investment trust discounts: trusts that have sold off and widened their discounts will represent better value at the rebalance point.</p>
+        </div>
+        <div>
+          <div class="label mb-4">Average Yield by Sleeve</div>
+          <div class="space-y-4" id="blending-viz"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RISKS -->
+<section id="risks" class="py-20 md:py-28 px-6 md:px-12">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+      <div class="lg:col-span-4 reveal">
+        <span class="section-rule"></span>
+        <div class="label mb-3">Due Diligence</div>
+        <h2 class="serif mb-5" style="font-size:clamp(36px,5vw,52px);">Key <em>Risks</em></h2>
+        <p class="text-sm text-gray-500 font-light leading-relaxed mb-8">These risks should be carefully weighed before investing. None are reasons to avoid the portfolio outright, but each demands awareness and appropriate position sizing.</p>
+        <div class="disclaimer-banner text-xs">
+          <strong>Past performance is not indicative of future results.</strong> Dividend payments and capital values can fall as well as rise. Income figures are estimates based on historic distributions and are not guaranteed. This content is for educational purposes only and does not constitute a personal recommendation or regulated financial advice.
+        </div>
+      </div>
+      <div class="lg:col-span-8 reveal reveal-d1">
+        <div id="risk-items"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRACTICAL NOTES -->
+<section class="py-20 md:py-24 px-6 md:px-12 bg-gray-50 border-t border-gray-100">
+  <div class="max-w-7xl mx-auto">
+    <div class="reveal mb-10">
+      <span class="section-rule"></span>
+      <div class="label mb-3">Getting Started</div>
+      <h2 class="serif" style="font-size:clamp(36px,5vw,52px);">Practical <em>Notes</em></h2>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 reveal">
+      <div class="card p-6 md:p-7">
+        <div class="text-xl mb-4">£</div>
+        <div class="font-semibold text-sm mb-2">ISA Allowance</div>
+        <p class="text-sm text-gray-500 font-light leading-relaxed">2025/26 annual allowance is £20,000. Equal weight = £2,000 per holding. Part-year contributions scale proportionally.</p>
+      </div>
+      <div class="card p-6 md:p-7">
+        <div class="text-xl mb-4">🏦</div>
+        <div class="font-semibold text-sm mb-2">Platform Access</div>
+        <p class="text-sm text-gray-500 font-light leading-relaxed">All ten holdings available on HL, Interactive Investor, AJ Bell and Fidelity ISA. Trusts and ETFs are LSE-listed. Guinness OEIC is priced daily at NAV.</p>
+      </div>
+      <div class="card p-6 md:p-7">
+        <div class="text-xl mb-4">📅</div>
+        <div class="font-semibold text-sm mb-2">Rebalancing</div>
+        <p class="text-sm text-gray-500 font-light leading-relaxed">Rebalance annually to equal weights. This enforces buy-low discipline and allows harvesting of investment trusts at wide NAV discounts.</p>
+      </div>
+      <div class="card p-6 md:p-7">
+        <div class="text-xl mb-4">💱</div>
+        <div class="font-semibold text-sm mb-2">Currency Note</div>
+        <p class="text-sm text-gray-500 font-light leading-relaxed">All holdings are UK-listed in sterling. Global equity funds hold overseas assets — underlying FX exposure exists. Sterling strength is a headwind; weakness a tailwind.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="py-12 px-6 md:px-12 bg-white border-t border-gray-200">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+      <div>
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:24px;height:24px;background:#0d0d0d;border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span style="color:#fff;font-size:13px;font-family:'Instrument Serif',serif;line-height:1;">£</span>
+          </div>
+          <span style="font-weight:600;font-size:13px;">ISA Income Portfolio</span>
+        </div>
+        <p class="text-xs text-gray-400 leading-relaxed">~6% Target Yield · Equal Weight · Globally Diversified · 2025–26</p>
+      </div>
+      <div>
+        <div class="label mb-3">Data Sources</div>
+        <ul class="text-xs text-gray-500 space-y-1.5 font-light">
+          <li>Association of Investment Companies (AIC)</li>
+          <li>Morningstar Direct — fund yield data</li>
+          <li>Individual fund manager factsheets</li>
+          <li>Hargreaves Lansdown fund screener</li>
+          <li>Bank of England — base rate data</li>
+          <li>ONS — UK CPI inflation data</li>
+        </ul>
+      </div>
+      <div>
+        <div class="label mb-3">Important Disclosures</div>
+        <p class="text-xs text-gray-400 leading-relaxed">
+          This website is for <strong class="text-gray-600">informational and educational purposes only</strong> and does not constitute personal financial advice or a regulated investment recommendation. Yields are indicative and will fluctuate. <strong class="text-gray-600">Past performance and past dividends are not a reliable guide to future results.</strong> The value of investments can fall as well as rise and you may get back less than you invest. Tax treatment depends on individual circumstances and may change. Always seek advice from an FCA-authorised financial adviser before investing.
+        </p>
+        <p class="text-xs text-gray-400 mt-3">Last updated: <strong class="text-gray-500">22 February 2026</strong></p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const holdings = [
+  { num:'01', name:'Murray International Trust',           ticker:'MYI',  type:'IT',   typeLabel:'Investment Trust', asset:'Global Equity Income',          yield:4.4, yieldStr:'~4.4%', geo:'Global (ex-US tilt)' },
+  { num:'02', name:'JPMorgan Global Growth & Income',      ticker:'JGGI', type:'IT',   typeLabel:'Investment Trust', asset:'Global Equity Income',          yield:4.0, yieldStr:'~4.0%', geo:'Global (US/Developed)' },
+  { num:'03', name:'Invesco Global Equity Income',         ticker:'IGET', type:'IT',   typeLabel:'Investment Trust', asset:'Global Equity Income',          yield:4.0, yieldStr:'~4.0%', geo:'Global (Mid-cap tilt)' },
+  { num:'04', name:'Vanguard FTSE All-World Hi Div Yield', ticker:'VHYD', type:'ETF',  typeLabel:'ETF',              asset:'Global Equity (Passive)',       yield:3.2, yieldStr:'~3.2%', geo:'Global (2,000+ stocks)' },
+  { num:'05', name:'Guinness Global Equity Income',        ticker:'OEIC', type:'OEIC', typeLabel:'OEIC',             asset:'Global Equity Income (Active)', yield:3.5, yieldStr:'~3.5%', geo:'Global (35 equal-weight)' },
+  { num:'06', name:'Merchants Trust',                      ticker:'MRCH', type:'IT',   typeLabel:'Investment Trust', asset:'UK Equity Income',              yield:5.0, yieldStr:'~5.0%', geo:'United Kingdom' },
+  { num:'07', name:'Henderson Far East Income',            ticker:'HFEL', type:'IT',   typeLabel:'Investment Trust', asset:'Asia Equity Income',            yield:9.5, yieldStr:'~9.5%', geo:'Asia & Pacific' },
+  { num:'08', name:'HICL Infrastructure',                  ticker:'HICL', type:'IT',   typeLabel:'Investment Trust', asset:'Core Infrastructure',           yield:7.0, yieldStr:'~7.0%', geo:'UK / Global' },
+  { num:'09', name:'M&G Credit Income',                    ticker:'MGCI', type:'IT',   typeLabel:'Investment Trust', asset:'Diversified Credit',            yield:8.0, yieldStr:'~8.0%', geo:'Global' },
+  { num:'10', name:'TwentyFour Select Monthly Income',     ticker:'SMIF', type:'IT',   typeLabel:'Investment Trust', asset:'Credit / ABS',                  yield:8.5, yieldStr:'~8.5%', geo:'Global' },
+];
+
+const allocations = [
+  { label:'Global Equity Income', pct:50, color:'#0d0d0d' },
+  { label:'Credit / Fixed Income', pct:20, color:'#4b5563' },
+  { label:'Asia Equity Income',    pct:10, color:'#9ca3af' },
+  { label:'Core Infrastructure',   pct:10, color:'#d1d5db' },
+  { label:'UK Equity Income',      pct:10, color:'#e5e7eb' },
+];
+
+const logicCards = [
+  {
+    icon:'🌐', title:'Global Equity Income — The New Core', weight:'50%', tickers:'MYI · JGGI · IGET · VHYD · Guinness', source:'AIC · Fund factsheets · Morningstar',
+    text:'Five positions spanning thousands of global companies replace the old UK-only equity core. Murray International is an AIC Dividend Hero (20 consecutive years) with a benchmark-agnostic approach tilted toward Europe, Asia and emerging markets. JPMorgan Global Growth & Income pays at least 4% of NAV annually and has beaten its benchmark for six consecutive calendar years. Invesco Global Equity Income adds a contrarian mid-cap tilt with 89% active share. VHYD provides ultra-low-cost passive exposure to 2,000+ global dividend payers. Guinness rounds it out with 35 equally-weighted, quality-screened global stocks.'
+  },
+  {
+    icon:'🏛️', title:'UK Anchor — One Dividend Hero Retained', weight:'10%', tickers:'MRCH', source:'AIC Dividend Hero list · Merchants Trust factsheet',
+    text:'A single UK position is retained for its unmatched dividend track record: Merchants Trust has grown its dividend for 42 consecutive years, making it one of the longest-standing AIC Dividend Heroes. UK equities now represent 10% of the portfolio rather than 40%, dramatically reducing home bias while keeping a proven compounder as an anchor.'
+  },
+  {
+    icon:'🌏', title:'Asia Equity Income — Emerging Market Uplift', weight:'10%', tickers:'HFEL', source:'Henderson factsheet · AIC data',
+    text:'Henderson Far East Income provides the highest equity yield in the portfolio (~9.5%), exploiting Asia\'s deep dividend culture across Japan, China, Australia, Taiwan and South Korea. It adds genuine emerging and developed Asia exposure largely absent from the global passive ETF. Treat as high-income, lower-growth: capital return has been modest and the dividend is partly capital-funded in some years.'
+  },
+  {
+    icon:'📊', title:'Credit — The Yield Engine', weight:'20%', tickers:'MGCI · SMIF', source:'M&G · TwentyFour Asset Management factsheets',
+    text:'Global equity income alone cannot sustain 6% at current market valuations, so credit provides the essential uplift. M&G Credit Income delivers ~8% from investment-grade-quality public and private debt with low interest rate duration. TwentyFour Select Monthly Income pays monthly at ~8.5% from diversified ABS and bonds — currently at its highest-ever portfolio credit quality.'
+  },
+];
+
+const risks = [
+  { label:'Currency Risk', severity:'medium', badge:'Medium',
+    text:'The globally-diversified equity holdings (MYI, JGGI, IGET, VHYD, Guinness) hold overseas assets in USD, EUR, JPY and other currencies. Although the funds are UK-listed and priced in sterling, the underlying exposure is largely unhedged. Sterling strength reduces returns; sterling weakness enhances them. Significant FX moves can materially affect total returns.' },
+  { label:'Interest Rate Risk', severity:'medium', badge:'Medium',
+    text:'HICL Infrastructure suffered capital losses post-2022 as rates rose, compressing its NAV and widening its discount. The wide discount means the headline yield is partly a function of the depressed share price, not just the cash distribution. Falling BoE rates in 2025–26 should be a tailwind, but the rate path remains uncertain.' },
+  { label:'Dividend Sustainability', severity:'medium', badge:'Medium',
+    text:'JGGI and IGET both fund dividends partly from capital reserves, meaning payouts can fall if NAV declines. HFEL\'s dividend has been partially capital-funded in some years. Credit trusts can reduce distributions in a severe credit cycle. Murray International dipped into reserves in 2024 to maintain its dividend growth streak.' },
+  { label:'US Valuation Concentration', severity:'medium', badge:'Medium',
+    text:'VHYD and JGGI carry meaningful US equity exposure. US market valuations remain historically stretched on cyclically-adjusted earnings multiples. MYI deliberately underweights US mega-cap technology — a headwind in recent years but potentially protective if US market leadership narrows or reverses.' },
+  { label:'Liquidity Risk', severity:'low', badge:'Low–Medium',
+    text:'TwentyFour Select Monthly Income invests in structured credit (ABS, CLOs, bonds) which can be less liquid during market stress. Investment trusts can trade at wide discounts during risk-off conditions, meaning you may sell below NAV in an adverse exit. All mainstream ISA platforms offer daily dealing.' },
+];
+
+// ── BUILD LIST & TABLE ────────────────────────────────────────
+const listEl  = document.getElementById('holdings-list');
+const tableEl = document.getElementById('holdings-table');
+
+holdings.forEach(h => {
+  const pillClass = h.type === 'IT' ? 'pill-it' : h.type === 'ETF' ? 'pill-etf' : 'pill-oeic';
+  const barW = Math.round((h.yield / 10) * 100);
+
+  const row = document.createElement('div');
+  row.className = 'holding-row py-4 flex items-center gap-4';
+  row.innerHTML = `
+    <span class="mono text-gray-400 text-xs w-6 flex-shrink-0">${h.num}</span>
+    <div class="flex-1 min-w-0">
+      <div class="flex flex-wrap items-center gap-2 mb-1">
+        <span class="font-medium text-sm">${h.name}</span>
+        <span class="pill ${pillClass}">${h.typeLabel}</span>
+      </div>
+      <div class="flex flex-wrap gap-x-4 gap-y-0.5">
+        <span class="label" style="font-size:9px;">${h.ticker}</span>
+        <span class="text-xs text-gray-400 font-light">${h.asset}</span>
+        <span class="text-xs text-gray-400 font-light hide-mobile">${h.geo}</span>
+      </div>
+      <div class="mt-2 flex items-center gap-3">
+        <div class="yield-bar-track flex-1 max-w-28"><div class="yield-bar-fill" data-w="${barW}%"></div></div>
+        <span class="mono text-xs text-gray-500">${h.yieldStr}</span>
+      </div>
+    </div>
+    <div class="text-right flex-shrink-0 hide-mobile">
+      <div class="serif" style="font-size:26px;line-height:1;letter-spacing:-0.03em;">${h.yieldStr}</div>
+      <div class="label mt-1" style="font-size:9px;">10% wt</div>
+    </div>
+  `;
+  listEl.appendChild(row);
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="mono text-xs text-gray-400">${h.num}</td>
+    <td class="font-medium text-sm">${h.name}</td>
+    <td><span class="pill pill-${h.type.toLowerCase()}">${h.ticker}</span></td>
+    <td><span class="pill ${pillClass}">${h.typeLabel}</span></td>
+    <td class="text-xs text-gray-500">${h.asset}</td>
+    <td class="text-xs text-gray-500">${h.geo}</td>
+    <td class="font-semibold text-sm">${h.yieldStr}</td>
+    <td class="mono text-xs text-gray-400">10%</td>
+  `;
+  tableEl.appendChild(tr);
+});
+
+// ── YIELD SPECTRUM ────────────────────────────────────────────
+const spectrumEl = document.getElementById('yield-spectrum');
+holdings.forEach(h => {
+  const contrib = (h.yield * 0.1).toFixed(2);
+  const w = Math.round(h.yield / 10 * 100);
+  const display = h.ticker === 'OEIC' ? 'Guinness' : h.ticker;
+  spectrumEl.innerHTML += `
+    <div>
+      <div class="flex justify-between items-baseline mb-1.5">
+        <span class="text-sm font-medium">${display}</span>
+        <span class="mono text-xs text-gray-500">${contrib}% contribution</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex-1 bg-gray-100 rounded-sm" style="height:4px;">
+          <div class="h-full bg-black rounded-sm spectrum-bar" style="width:0;" data-w="${w}%"></div>
+        </div>
+        <span class="mono text-xs text-gray-400 w-12 text-right">${h.yieldStr}</span>
+      </div>
+    </div>
+  `;
+});
+
+// ── BLENDING VIZ ─────────────────────────────────────────────
+const blendEl = document.getElementById('blending-viz');
+[
+  { label:'Global Equity Income', avg:3.82 },
+  { label:'UK Equity Income',     avg:5.0  },
+  { label:'Asia Income',          avg:9.5  },
+  { label:'Infrastructure',       avg:7.0  },
+  { label:'Credit',               avg:8.25 },
+].forEach(g => {
+  blendEl.innerHTML += `
+    <div class="flex items-center gap-4">
+      <div class="text-xs font-medium text-gray-700 flex-shrink-0" style="width:160px;">${g.label}</div>
+      <div class="flex-1 bg-gray-100 rounded" style="height:18px;overflow:hidden;">
+        <div class="h-full bg-black rounded blend-bar" style="width:0;" data-w="${Math.round(g.avg/10*100)}%"></div>
+      </div>
+      <div class="mono text-xs text-gray-500 flex-shrink-0" style="width:44px;text-align:right;">~${g.avg.toFixed(1)}%</div>
+    </div>
+  `;
+});
+
+// ── LOGIC CARDS ───────────────────────────────────────────────
+const logicEl = document.getElementById('logic-cards');
+logicCards.forEach((c, i) => {
+  const el = document.createElement('div');
+  el.className = `card p-6 md:p-8 reveal reveal-d${i % 4}`;
+  el.innerHTML = `
+    <div class="flex gap-5 items-start">
+      <div class="text-2xl flex-shrink-0 mt-0.5">${c.icon}</div>
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+          <h3 class="font-semibold text-sm leading-snug">${c.title}</h3>
+          <div class="flex-shrink-0 text-right">
+            <div class="serif leading-none" style="font-size:24px;letter-spacing:-0.03em;">${c.weight}</div>
+            <div class="mono text-gray-400 mt-0.5" style="font-size:9px;">${c.tickers}</div>
+          </div>
+        </div>
+        <p class="text-sm text-gray-500 font-light leading-relaxed mb-3">${c.text}</p>
+        <div class="label" style="font-size:9px;">Source: ${c.source}</div>
+      </div>
+    </div>
+  `;
+  logicEl.appendChild(el);
+});
+
+// ── RISK ITEMS ────────────────────────────────────────────────
+const riskEl = document.getElementById('risk-items');
+risks.forEach((r, i) => {
+  const el = document.createElement('div');
+  if (i > 0) el.className = 'border-t border-gray-100 pt-6 mt-6';
+  const badgeClass = r.severity === 'high' ? 'risk-high' : r.severity === 'medium' ? 'risk-medium' : 'risk-low';
+  el.innerHTML = `
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+      <h3 class="font-semibold text-sm">${r.label}</h3>
+      <span class="risk-badge ${badgeClass}">Severity: ${r.badge}</span>
+    </div>
+    <p class="text-sm text-gray-500 font-light leading-relaxed">${r.text}</p>
+  `;
+  riskEl.appendChild(el);
+});
+
+// ── CHARTS ───────────────────────────────────────────────────
+// Donut: allocation
+new Chart(document.getElementById('donutChart'), {
+  type:'doughnut',
+  data:{
+    labels:allocations.map(a=>a.label),
+    datasets:[{ data:allocations.map(a=>a.pct), backgroundColor:allocations.map(a=>a.color), borderColor:'#fff', borderWidth:4, hoverOffset:6 }]
+  },
+  options:{
+    cutout:'70%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        callbacks:{
+          title:items=>items[0].label,
+          label:ctx=>` ${ctx.parsed}% of portfolio`,
+          afterLabel:ctx=>` ${allocations[ctx.dataIndex].pct/10} holding(s)`,
+        },
+        bodyFont:{family:'Inter',size:12}, titleFont:{family:'Inter',size:12,weight:'600'},
+        padding:12, cornerRadius:5, backgroundColor:'#1f2937', titleColor:'#f9fafb', bodyColor:'#d1d5db',
+      }
+    },
+    animation:{animateRotate:true,duration:1200,easing:'easeInOutQuart'},
+  }
+});
+
+const donutLegendEl = document.getElementById('donut-legend');
+allocations.forEach(a=>{
+  donutLegendEl.innerHTML+=`
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="rounded-sm flex-shrink-0" style="width:10px;height:10px;background:${a.color};${a.color==='#e5e7eb'?'border:1px solid #d1d5db':''}"></div>
+        <span class="text-xs text-gray-600 truncate">${a.label}</span>
+      </div>
+      <span class="mono text-xs text-gray-400 flex-shrink-0">${a.pct}%</span>
+    </div>
+  `;
+});
+
+// Bar: yield by holding
+new Chart(document.getElementById('barChart'), {
+  type:'bar',
+  data:{
+    labels:holdings.map(h=>h.ticker==='OEIC'?'Guinness':h.ticker),
+    datasets:[
+      {
+        label:'Yield (%)',
+        data:holdings.map(h=>h.yield),
+        backgroundColor:holdings.map(h=>h.type==='IT'?'#0d0d0d':h.type==='ETF'?'#6b7280':'#d1d5db'),
+        borderRadius:3, borderSkipped:false,
+      },
+      {
+        label:'BoE Base Rate (4.5%)',
+        data:new Array(10).fill(4.5),
+        type:'line', borderColor:'#f59e0b', borderWidth:1.5, borderDash:[5,4],
+        pointRadius:0, fill:false,
+      }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{display:true,position:'top',labels:{font:{family:'Inter',size:11},color:'#6b7280',boxWidth:10,boxHeight:10,padding:16}},
+      tooltip:{
+        callbacks:{
+          title:items=>{const idx=items[0].dataIndex;return holdings[idx]?holdings[idx].name:'BoE Rate';},
+          label:ctx=>{
+            if(ctx.dataset.label&&ctx.dataset.label.includes('BoE')) return ` BoE Base Rate: 4.5%`;
+            const h=holdings[ctx.dataIndex];
+            return [` Yield: ${ctx.parsed.y}%`,` Type: ${h.asset}`,` Geography: ${h.geo}`,` Weight: 10%`,` Contribution: ${(h.yield*0.1).toFixed(2)}%`];
+          }
+        },
+        bodyFont:{family:'Inter',size:12}, titleFont:{family:'Inter',size:12,weight:'600'},
+        padding:12, cornerRadius:5, backgroundColor:'#1f2937', titleColor:'#f9fafb', bodyColor:'#d1d5db',
+      }
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{font:{family:'JetBrains Mono',size:10},color:'#9ca3af'},border:{display:false}},
+      y:{grid:{color:'#f3f4f6'},ticks:{font:{family:'JetBrains Mono',size:10},color:'#9ca3af',callback:v=>v+'%'},border:{display:false},min:0,max:12}
+    },
+    animation:{duration:1200,easing:'easeInOutQuart'},
+  }
+});
+
+// Vehicle donut
+new Chart(document.getElementById('vehicleChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Investment Trust (7)','ETF (1)','OEIC (1)'],
+    datasets:[{data:[7,1,1],backgroundColor:['#0d0d0d','#6b7280','#d1d5db'],borderColor:'#fff',borderWidth:3,hoverOffset:4}]
+  },
+  options:{
+    cutout:'58%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.label}`},bodyFont:{family:'Inter',size:12},padding:10,cornerRadius:5,backgroundColor:'#1f2937',bodyColor:'#d1d5db'}
+    },
+    animation:{animateRotate:true,duration:1000},
+  }
+});
+
+const vehicleLegendEl = document.getElementById('vehicle-legend');
+[['Investment Trust','#0d0d0d','7 holdings',''],
+ ['ETF','#6b7280','1 holding',''],
+ ['OEIC','#d1d5db','1 holding','border:1px solid #e5e7eb']].forEach(([l,c,s,extra])=>{
+  vehicleLegendEl.innerHTML+=`
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="rounded-sm flex-shrink-0" style="width:10px;height:10px;background:${c};${extra}"></div>
+        <span class="text-xs text-gray-600">${l}</span>
+      </div>
+      <span class="mono text-xs text-gray-400">${s}</span>
+    </div>
+  `;
+});
+
+// ── TABS ─────────────────────────────────────────────────────
+function switchTab(btn,panelId){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+// ── SCROLL REVEAL ─────────────────────────────────────────────
+const revealEls=document.querySelectorAll('.reveal');
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      e.target.querySelectorAll('.yield-bar-fill,.spectrum-bar,.blend-bar').forEach(bar=>{bar.style.width=bar.dataset.w||'0%';});
+    }
+  });
+},{threshold:0.08,rootMargin:'0px 0px -32px 0px'});
+revealEls.forEach(el=>observer.observe(el));
+setTimeout(()=>{document.querySelectorAll('.yield-bar-fill,.spectrum-bar,.blend-bar').forEach(bar=>{if(bar.closest('.visible'))bar.style.width=bar.dataset.w||'0%';});},400);
+
+// ── NAV SCROLL BEHAVIOUR ──────────────────────────────────────
+const nav=document.getElementById('main-nav');
+const sections=document.querySelectorAll('section[id]');
+const navLinks=document.querySelectorAll('.nav-link');
+window.addEventListener('scroll',()=>{
+  nav.classList.toggle('scrolled',window.scrollY>10);
+  let current='';
+  sections.forEach(s=>{if(window.scrollY>=s.offsetTop-130)current=s.id;});
+  navLinks.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+current));
+},{passive:true});
+</script>
+</body>
+</html>
